@@ -1,0 +1,361 @@
+openapi: 3.1.0
+info:
+  title: Campaign Budget API
+  version: 1.0.0
+  description: |
+    Reserve, capture, and release campaign budget in whole US cents.
+    Both local backends share the same data. After a timeout or HTTP 503,
+    retry the same operation with the same reservation ID and inputs.
+servers:
+  - url: /
+    description: Backend serving this document
+  - url: http://localhost:8081
+    description: Local backend 1
+  - url: http://localhost:8082
+    description: Local backend 2
+tags:
+  - name: Campaigns
+  - name: Reservations
+  - name: Health
+paths:
+  /api/campaigns:
+    get:
+      tags: [Campaigns]
+      operationId: listCampaigns
+      summary: List campaign balances
+      responses:
+        '200':
+          description: Campaigns ordered by ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Campaign' }
+        '503': { $ref: '#/components/responses/StorageFailure' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/campaigns/{id}:
+    parameters:
+      - $ref: '#/components/parameters/CampaignId'
+    get:
+      tags: [Campaigns]
+      operationId: getCampaign
+      summary: Get a campaign balance
+      responses:
+        '200':
+          description: Campaign balance
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Campaign' }
+              example:
+                id: camp-1
+                name: Coffee Launch
+                budget_cents: 1000
+                reserved_cents: 600
+                spent_cents: 0
+                available_cents: 400
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/CampaignNotFound' }
+        '503': { $ref: '#/components/responses/StorageFailure' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/reservations:
+    get:
+      tags: [Reservations]
+      operationId: listReservations
+      summary: List reservations, including declines
+      parameters:
+        - name: campaign_id
+          in: query
+          description: Optional campaign filter. A valid filter with no matches returns an empty array.
+          schema: { $ref: '#/components/schemas/Identifier' }
+          example: camp-1
+      responses:
+        '200':
+          description: Reservations ordered by creation time and ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Reservation' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '503': { $ref: '#/components/responses/StorageFailure' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [Reservations]
+      operationId: reserveBudget
+      summary: Reserve budget or replay a prior outcome
+      description: |
+        Holds the full amount if funds are available. Otherwise it records a durable insufficient-budget decline.
+        The caller-supplied ID is unique across campaigns. The same ID, campaign, and amount replay the
+        recorded outcome and current state. A decline remains in effect for that ID even when funds return.
+        Invalid requests and unknown campaigns are checked before ID lookup and never bind an unused ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReserveRequest' }
+            example: { reservation_id: demo-1, campaign_id: camp-1, amount_cents: 600 }
+      responses:
+        '200':
+          description: Approval, recorded business decline, or replay
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+              examples:
+                approved:
+                  value:
+                    reservation_id: demo-1
+                    campaign_id: camp-1
+                    amount_cents: 600
+                    outcome: approved
+                    state: reserved
+                    decline_reason: null
+                insufficientBudget:
+                  value:
+                    reservation_id: demo-2
+                    campaign_id: camp-1
+                    amount_cents: 500
+                    outcome: declined
+                    state: declined
+                    decline_reason: insufficient_budget
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/CampaignNotFound' }
+        '409':
+          description: The ID already belongs to different business inputs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example:
+                code: reservation_id_conflict
+                message: Reservation ID already belongs to different inputs.
+        '503': { $ref: '#/components/responses/StorageFailure' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/reservations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ReservationId'
+    get:
+      tags: [Reservations]
+      operationId: getReservation
+      summary: Get the recorded outcome and current state
+      responses:
+        '200':
+          description: Reservation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/ReservationNotFound' }
+        '503': { $ref: '#/components/responses/StorageFailure' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/reservations/{id}/capture:
+    parameters:
+      - $ref: '#/components/parameters/ReservationId'
+    post:
+      tags: [Reservations]
+      operationId: captureReservation
+      summary: Convert a hold into spend
+      responses:
+        '200':
+          description: Captured or already captured
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaptureResult' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/ReservationNotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+        '503': { $ref: '#/components/responses/StorageFailure' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/reservations/{id}/release:
+    parameters:
+      - $ref: '#/components/parameters/ReservationId'
+    post:
+      tags: [Reservations]
+      operationId: releaseReservation
+      summary: Return held funds to the available balance
+      responses:
+        '200':
+          description: Released or already released
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseResult' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/ReservationNotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+        '503': { $ref: '#/components/responses/StorageFailure' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /actuator/health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Check backend health
+      responses:
+        '200': { $ref: '#/components/responses/HealthStatus' }
+        '503': { $ref: '#/components/responses/UnhealthyStatus' }
+  /actuator/health/readiness:
+    get:
+      tags: [Health]
+      operationId: getReadiness
+      summary: Check backend readiness and database connectivity
+      responses:
+        '200': { $ref: '#/components/responses/HealthStatus' }
+        '503': { $ref: '#/components/responses/UnhealthyStatus' }
+components:
+  parameters:
+    CampaignId:
+      name: id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Identifier' }
+      example: camp-1
+    ReservationId:
+      name: id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Identifier' }
+      example: demo-1
+  schemas:
+    Identifier:
+      type: string
+      description: Case-sensitive ID using ASCII letters, digits, underscores, or hyphens.
+      pattern: '^[A-Za-z0-9_-]{1,128}$'
+      minLength: 1
+      maxLength: 128
+    Amount:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9223372036854775807
+      description: Positive whole cents. The server requires an integer JSON token and rejects decimal notation and strings.
+    Balance:
+      type: integer
+      format: int64
+      minimum: 0
+      maximum: 9223372036854775807
+    ReserveRequest:
+      type: object
+      additionalProperties: false
+      required: [reservation_id, campaign_id, amount_cents]
+      properties:
+        reservation_id: { $ref: '#/components/schemas/Identifier' }
+        campaign_id: { $ref: '#/components/schemas/Identifier' }
+        amount_cents: { $ref: '#/components/schemas/Amount' }
+    Campaign:
+      type: object
+      required: [id, name, budget_cents, reserved_cents, spent_cents, available_cents]
+      properties:
+        id: { $ref: '#/components/schemas/Identifier' }
+        name: { type: string }
+        budget_cents: { $ref: '#/components/schemas/Balance' }
+        reserved_cents: { $ref: '#/components/schemas/Balance' }
+        spent_cents: { $ref: '#/components/schemas/Balance' }
+        available_cents:
+          $ref: '#/components/schemas/Balance'
+          description: Budget minus reserved and spent.
+    Reservation:
+      type: object
+      required: [reservation_id, campaign_id, amount_cents, outcome, state, decline_reason]
+      properties:
+        reservation_id: { $ref: '#/components/schemas/Identifier' }
+        campaign_id: { $ref: '#/components/schemas/Identifier' }
+        amount_cents: { $ref: '#/components/schemas/Amount' }
+        outcome: { type: string, enum: [approved, declined] }
+        state: { type: string, enum: [reserved, captured, released, declined] }
+        decline_reason:
+          type: [string, 'null']
+          enum: [insufficient_budget, null]
+          description: Set only for a declined reservation.
+    CaptureResult:
+      type: object
+      required: [result, reservation]
+      properties:
+        result: { type: string, enum: [captured, already_captured] }
+        reservation: { $ref: '#/components/schemas/Reservation' }
+    ReleaseResult:
+      type: object
+      required: [result, reservation]
+      properties:
+        result: { type: string, enum: [released, already_released] }
+        reservation: { $ref: '#/components/schemas/Reservation' }
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_request
+            - campaign_not_found
+            - reservation_not_found
+            - reservation_id_conflict
+            - invalid_transition
+            - temporary_storage_failure
+            - outcome_unknown
+            - unexpected_internal_error
+        message: { type: string }
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+  responses:
+    InvalidRequest:
+      description: Invalid ID, malformed JSON, or invalid amount
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+          example:
+            code: invalid_request
+            message: Use URL-safe IDs and a positive integer amount in cents.
+    CampaignNotFound:
+      description: The campaign does not exist
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+          example: { code: campaign_not_found, message: Campaign does not exist. }
+    ReservationNotFound:
+      description: No reservation exists for this ID
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+          example: { code: reservation_not_found, message: Reservation does not exist. }
+    InvalidTransition:
+      description: The reservation was declined or is in the opposite terminal state
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+          example:
+            code: invalid_transition
+            message: Only reserved reservations can change state.
+    StorageFailure:
+      description: Temporary storage failure or uncertain outcome. Retry with the same ID and inputs.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+          examples:
+            temporary:
+              value: { code: temporary_storage_failure, message: Retry with the same ID and inputs. }
+            uncertain:
+              value: { code: outcome_unknown, message: Retry with the same ID and inputs. }
+    InternalError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+          example: { code: unexpected_internal_error, message: The operation could not be completed. }
+    HealthStatus:
+      description: Health status
+      content:
+        application/vnd.spring-boot.actuator.v3+json:
+          schema: { $ref: '#/components/schemas/Health' }
+          example: { status: UP }
+        application/json:
+          schema: { $ref: '#/components/schemas/Health' }
+          example: { status: UP }
+    UnhealthyStatus:
+      description: The backend reports DOWN or OUT_OF_SERVICE
+      content:
+        application/vnd.spring-boot.actuator.v3+json:
+          schema: { $ref: '#/components/schemas/Health' }
+          example: { status: DOWN }
+        application/json:
+          schema: { $ref: '#/components/schemas/Health' }
+          example: { status: DOWN }

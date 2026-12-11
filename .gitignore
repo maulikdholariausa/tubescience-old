@@ -1,0 +1,8 @@
+/target/
+/.env
+/.idea/
+*.iml
+__pycache__/
+.DS_Store
+
+/campaign-budget.zip

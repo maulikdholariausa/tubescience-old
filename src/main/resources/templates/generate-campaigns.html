@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Generate campaigns</title>
+    <style>
+        :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #182432; background: #f1f5f7; }
+        body { margin: 0; }
+        header { background: #162c3b; color: #fff; padding: 1.75rem max(1rem, calc((100% - 44rem) / 2)); }
+        header a { color: #fff; }
+        h1 { margin: .55rem 0 0; }
+        main { max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+        form, .result { background: #fff; border: 1px solid #d6e0e5; border-radius: .75rem; padding: 1.25rem; }
+        .result { margin-bottom: 1rem; border-color: #83ad90; }
+        form > p, .result p { margin-top: 0; }
+        .result p:last-child { margin-bottom: 0; }
+        .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem; }
+        label { display: block; font-weight: 600; margin-bottom: .35rem; }
+        input { box-sizing: border-box; width: 100%; font: inherit; padding: .55rem; border: 1px solid #75838d; border-radius: .3rem; }
+        button { font: inherit; color: #fff; background: #162c3b; padding: .6rem .9rem; margin-top: 1.25rem;
+                 border: 1px solid #162c3b; border-radius: .3rem; cursor: pointer; }
+        .error { color: #9a2820; margin: .35rem 0 0; }
+    </style>
+</head>
+<body>
+<header>
+    <a href="/">Campaign budgets</a>
+    <h1>Generate campaigns</h1>
+</header>
+<main>
+    <section class="result" role="status" th:if="${generation != null}">
+        <p><strong th:text="|Campaigns created: ${generation.created}|"></strong></p>
+        <p th:text="|First ID: cmp-${generation.firstSuffix}. Last ID: cmp-${generation.lastSuffix}. Skipped existing IDs: ${generation.skipped}.|"></p>
+    </section>
+    <form method="post" th:action="@{/campaigns/generate}" th:object="${batch}">
+        <p>Campaign IDs use the <code>cmp-</code> prefix. Existing IDs are skipped until the requested number of new campaigns is created.</p>
+        <div class="fields">
+            <div>
+                <label for="startSuffix">Starting suffix</label>
+                <input id="startSuffix" th:field="*{startSuffix}" type="number" min="0" step="1" placeholder="4" required
+                       th:aria-invalid="${#fields.hasErrors('startSuffix')}" aria-describedby="startSuffix-error">
+                <p class="error" id="startSuffix-error" th:errors="*{startSuffix}"></p>
+            </div>
+            <div>
+                <label for="limit">Number of campaigns</label>
+                <input id="limit" th:field="*{limit}" type="number" min="1" max="1000" step="1" placeholder="100" required
+                       th:aria-invalid="${#fields.hasErrors('limit')}" aria-describedby="limit-error">
+                <p class="error" id="limit-error" th:errors="*{limit}"></p>
+            </div>
+            <div>
+                <label for="minBudget">Minimum budget (cents)</label>
+                <input id="minBudget" th:field="*{minBudget}" type="number" min="1" step="1" placeholder="100" required
+                       th:aria-invalid="${#fields.hasErrors('minBudget')}" aria-describedby="minBudget-error">
+                <p class="error" id="minBudget-error" th:errors="*{minBudget}"></p>
+            </div>
+            <div>
+                <label for="maxBudget">Maximum budget (cents)</label>
+                <input id="maxBudget" th:field="*{maxBudget}" type="number" min="1" step="1" placeholder="1000" required
+                       th:aria-invalid="${#fields.hasErrors('maxBudget')}" aria-describedby="maxBudget-error">
+                <p class="error" id="maxBudget-error" th:errors="*{maxBudget}"></p>
+            </div>
+        </div>
+        <button type="submit">Generate campaigns</button>
+    </form>
+</main>
+</body>
+</html>

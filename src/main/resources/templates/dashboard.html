@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Campaign budgets</title>
+    <style>
+        :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #182432; background: #f1f5f7; }
+        body { margin: 0; }
+        header { background: #162c3b; color: #fff; padding: 1.75rem max(1rem, calc((100% - 68rem) / 2)); }
+        main { max-width: 68rem; margin: 2rem auto; padding: 0 1rem; }
+        h1, h2 { margin: 0; }
+        h2 { font-size: 1.25rem; }
+        section { margin-bottom: 1.5rem; background: #fff; border: 1px solid #d6e0e5; border-radius: .75rem; }
+        .heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+                   flex-wrap: wrap; padding: 1rem 1.25rem; }
+        .table { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; white-space: nowrap; }
+        th, td { text-align: left; padding: .8rem 1.25rem; border-top: 1px solid #e1e8ec; }
+        thead { background: #f6f8fa; }
+        .number { text-align: right; font-variant-numeric: tabular-nums; }
+        .state { padding: .2rem .5rem; border-radius: .4rem; background: #e7edf0; }
+        .reserved { background: #e5f2ff; color: #16426c; }
+        .captured { background: #e4f3e8; color: #194d2a; }
+        .declined { background: #fbe9e4; color: #7a2f22; }
+        .action { background: #162c3b; color: #fff; padding: .4rem .65rem; border-radius: .3rem; }
+        button, select { font: inherit; padding: .35rem .55rem; border: 1px solid #75838d; border-radius: .3rem; }
+        button { background: #162c3b; color: #fff; cursor: pointer; }
+    </style>
+</head>
+<body>
+<header><h1>Campaign budgets</h1></header>
+<main>
+    <section aria-labelledby="balances">
+        <div class="heading">
+            <h2 id="balances">Balances in cents</h2>
+            <a class="action" th:href="@{/campaigns/generate}">Generate campaigns</a>
+        </div>
+        <div class="table">
+            <table>
+                <thead><tr><th scope="col">Campaign</th><th scope="col">ID</th><th scope="col" class="number">Budget</th>
+                    <th scope="col" class="number">Spent</th><th scope="col" class="number">Reserved</th>
+                    <th scope="col" class="number">Available</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${campaigns}">
+                    <th scope="row" th:text="${c.name}"></th><td th:text="${c.id}"></td>
+                    <td class="number" th:text="${c.budgetCents}"></td><td class="number" th:text="${c.spentCents}"></td>
+                    <td class="number" th:text="${c.reservedCents}"></td><td class="number" th:text="${c.availableCents}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section aria-labelledby="reservations">
+        <div class="heading">
+            <h2 id="reservations">Reservations</h2>
+            <form method="get" action="/">
+                <label for="campaign_id">Campaign</label>
+                <select id="campaign_id" name="campaign_id">
+                    <option value="">All campaigns</option>
+                    <option th:each="c : ${campaigns}" th:value="${c.id}" th:text="${c.name}"
+                            th:selected="${c.id == selected}"></option>
+                </select>
+                <button type="submit">Filter</button>
+            </form>
+        </div>
+        <div class="table">
+            <table>
+                <thead><tr><th scope="col">ID</th><th scope="col">Campaign</th><th scope="col" class="number">Amount (cents)</th>
+                    <th scope="col">State</th><th scope="col">Decline reason</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${reservations}">
+                    <th scope="row" th:text="${r.reservationId}"></th><td th:text="${r.campaignId}"></td>
+                    <td class="number" th:text="${r.amountCents}"></td>
+                    <td><span class="state" th:classappend="${r.state.value()}" th:text="${r.state.value()}"></span></td>
+                    <td th:text="${r.declineReason ?: '—'}"></td>
+                </tr>
+                <tr th:if="${reservations.empty}"><td colspan="5">No reservations for this selection.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

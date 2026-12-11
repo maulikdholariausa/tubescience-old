@@ -1,0 +1,42 @@
+x-backend: &backend
+  build: .
+  image: ${COMPOSE_PROJECT_NAME:-campaign-budget}:local
+  depends_on:
+    postgres:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
+    interval: 2s
+    timeout: 2s
+    retries: 30
+    start_period: 10s
+
+services:
+  postgres:
+    image: postgres:17.9-alpine
+    environment:
+      POSTGRES_DB: budget
+      POSTGRES_USER: budget
+      POSTGRES_PASSWORD: ${BUDGET_DB_PASSWORD:-local-budget-demo}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "budget", "-d", "budget"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  backend-1:
+    <<: *backend
+    ports: ["127.0.0.1:${BUDGET_PORT_1:-8081}:8080"]
+    environment: &backend-env
+      BUDGET_DB_PASSWORD: ${BUDGET_DB_PASSWORD:-local-budget-demo}
+      BUDGET_JDBC_URL: jdbc:postgresql://postgres:5432/budget?ApplicationName=budget-backend-1
+  backend-2:
+    <<: *backend
+    ports: ["127.0.0.1:${BUDGET_PORT_2:-8082}:8080"]
+    environment:
+      <<: *backend-env
+      BUDGET_JDBC_URL: jdbc:postgresql://postgres:5432/budget?ApplicationName=budget-backend-2
+
+volumes:
+  pgdata:
