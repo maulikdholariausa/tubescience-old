@@ -20,7 +20,7 @@ class CampaignGenerator {
         int created = 0;
         long skipped = 0;
         while (true) {
-            String id = "cmp-" + suffix;
+            String id = "camp-" + suffix;
             // Shifting both bounds supports an inclusive maximum, even at Long.MAX_VALUE.
             long budget = ThreadLocalRandom.current().nextLong(minBudget - 1, maxBudget) + 1;
             if (campaigns.insertIfAbsent(id, "Campaign " + suffix, budget)) {

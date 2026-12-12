@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Campaign budgets</title>
+    <script th:src="@{/table-sort.js}" defer></script>
     <style>
         :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #182432; background: #f1f5f7; }
         body { margin: 0; }
@@ -18,11 +19,15 @@
         table { border-collapse: collapse; width: 100%; white-space: nowrap; }
         th, td { text-align: left; padding: .8rem 1.25rem; border-top: 1px solid #e1e8ec; }
         thead { background: #f6f8fa; }
+        .sort-button { color: inherit; background: transparent; border: 0; padding: 0; font-weight: inherit; }
+        .sort-button:hover { text-decoration: underline; }
+        .sort-indicator { display: inline-block; min-width: 1em; margin-inline-start: .25rem; }
         .number { text-align: right; font-variant-numeric: tabular-nums; }
         .state { padding: .2rem .5rem; border-radius: .4rem; background: #e7edf0; }
         .reserved { background: #e5f2ff; color: #16426c; }
         .captured { background: #e4f3e8; color: #194d2a; }
         .declined { background: #fbe9e4; color: #7a2f22; }
+        .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
         .action { background: #162c3b; color: #fff; padding: .4rem .65rem; border-radius: .3rem; }
         button, select { font: inherit; padding: .35rem .55rem; border: 1px solid #75838d; border-radius: .3rem; }
         button { background: #162c3b; color: #fff; cursor: pointer; }
@@ -34,13 +39,16 @@
     <section aria-labelledby="balances">
         <div class="heading">
             <h2 id="balances">Balances in cents</h2>
-            <a class="action" th:href="@{/campaigns/generate}">Generate campaigns</a>
+            <nav class="actions" aria-label="Campaign and reservation tools">
+                <a class="action" th:href="@{/campaigns/generate}">Generate campaigns</a>
+                <a class="action" th:href="@{/reservations/random}">Random reservations</a>
+            </nav>
         </div>
         <div class="table">
-            <table>
-                <thead><tr><th scope="col">Campaign</th><th scope="col">ID</th><th scope="col" class="number">Budget</th>
-                    <th scope="col" class="number">Spent</th><th scope="col" class="number">Reserved</th>
-                    <th scope="col" class="number">Available</th></tr></thead>
+            <table data-sortable>
+                <thead><tr><th scope="col">Campaign</th><th scope="col">ID</th><th scope="col" class="number" data-sort-type="integer">Budget</th>
+                    <th scope="col" class="number" data-sort-type="integer">Spent</th><th scope="col" class="number" data-sort-type="integer">Reserved</th>
+                    <th scope="col" class="number" data-sort-type="integer">Available</th></tr></thead>
                 <tbody>
                 <tr th:each="c : ${campaigns}">
                     <th scope="row" th:text="${c.name}"></th><td th:text="${c.id}"></td>
@@ -65,8 +73,8 @@
             </form>
         </div>
         <div class="table">
-            <table>
-                <thead><tr><th scope="col">ID</th><th scope="col">Campaign</th><th scope="col" class="number">Amount (cents)</th>
+            <table data-sortable>
+                <thead><tr><th scope="col">ID</th><th scope="col">Campaign</th><th scope="col" class="number" data-sort-type="integer">Amount (cents)</th>
                     <th scope="col">State</th><th scope="col">Decline reason</th></tr></thead>
                 <tbody>
                 <tr th:each="r : ${reservations}">

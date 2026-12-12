@@ -27,3 +27,8 @@ management:
       group:
         readiness:
           include: readinessState,db
+
+budget:
+  demo:
+    port-1: "${BUDGET_PORT_1:8081}"
+    port-2: "${BUDGET_PORT_2:8082}"

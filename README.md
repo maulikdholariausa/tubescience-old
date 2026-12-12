@@ -22,7 +22,11 @@ Flyway creates the schema and seeds the campaigns once. The local demo password 
 
 ### Generate random campaigns
 
-Choose **Generate campaigns** on the dashboard. Enter a starting suffix, an inclusive budget range in positive whole cents, and the number of campaigns to create (1–1,000). The generator creates IDs such as `cmp-4`, skips existing IDs without changing them, and continues until it creates the requested count. Generated campaigns start with nothing spent or reserved.
+Choose **Generate campaigns** on the dashboard. Enter a starting suffix, an inclusive budget range in positive whole cents, and the number of campaigns to create (1–1,000). The generator creates IDs such as `camp-4`, skips existing IDs without changing them, and continues until it creates the requested count. Generated campaigns start with nothing spent or reserved.
+
+### Submit random reservations
+
+Choose **Random reservations** on the dashboard. Enter a campaign suffix range, an amount range in positive whole cents, and a request limit (1–1,000). The page chooses a random count from 1 through the limit and sends requests to both configured backend ports in alternating order. For a one-request run it chooses one backend at random. Each attempt uses a fresh reservation ID. Missing campaigns show up in the results as `campaign_not_found`. Each approval places a real hold in the local demo database.
 
 ### Reset the demo
 

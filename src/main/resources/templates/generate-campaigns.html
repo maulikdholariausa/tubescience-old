@@ -31,10 +31,10 @@
 <main>
     <section class="result" role="status" th:if="${generation != null}">
         <p><strong th:text="|Campaigns created: ${generation.created}|"></strong></p>
-        <p th:text="|First ID: cmp-${generation.firstSuffix}. Last ID: cmp-${generation.lastSuffix}. Skipped existing IDs: ${generation.skipped}.|"></p>
+        <p th:text="|First ID: camp-${generation.firstSuffix}. Last ID: camp-${generation.lastSuffix}. Skipped existing IDs: ${generation.skipped}.|"></p>
     </section>
     <form method="post" th:action="@{/campaigns/generate}" th:object="${batch}">
-        <p>Campaign IDs use the <code>cmp-</code> prefix. Existing IDs are skipped until the requested number of new campaigns is created.</p>
+        <p>Campaign IDs use the <code>camp-</code> prefix. Existing IDs are skipped until the requested number of new campaigns is created.</p>
         <div class="fields">
             <div>
                 <label for="startSuffix">Starting suffix</label>

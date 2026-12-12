@@ -18,6 +18,10 @@ class BudgetApi {
         this.service = service;
     }
 
+    @CrossOrigin(origins = {
+            "http://localhost:${budget.demo.port-1}", "http://localhost:${budget.demo.port-2}",
+            "http://127.0.0.1:${budget.demo.port-1}", "http://127.0.0.1:${budget.demo.port-2}"
+    }, allowedHeaders = "Content-Type")
     @PostMapping("/reservations")
     Reservation reserve(@Valid @RequestBody ReserveRequest request) {
         return service.reserve(request);
