@@ -120,5 +120,3 @@ Each write uses one READ COMMITTED transaction. It locks the campaign before che
 PostgreSQL's normal durable commit settings and a named volume preserve acknowledged outcomes across backend restarts. A failure before commit rolls back both writes. A lost response after commit can be replayed safely. Campaign locks serialize writes to a hot campaign. Different campaigns can proceed independently, except when competing for the same global reservation ID.
 
 The demo is localhost-only and has no authentication, campaign editing, expiry, partial operations, or external integrations. It runs a single database with local storage. High availability, backup, and permanent disk loss recovery are outside the demo scope.
-
-See [decision notes](docs/decision-notes.md) and [AI work log](docs/ai-work-log.md) for interview preparation.
