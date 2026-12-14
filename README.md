@@ -112,7 +112,6 @@ flowchart LR
     Harness --> B["Spring Boot · 8082"]
     A --> DB[(PostgreSQL)]
     B --> DB
-    DB --- V[Persistent volume]
 ```
 
 Each write uses one READ COMMITTED transaction. It locks the campaign before checking budget or changing a reservation state. PostgreSQL's global reservation primary key decides cross-campaign ID races. The losing insert has no balance effect and reads the winning record in a fresh statement. State changes re-read the reservation after the campaign lock and update both tables before commit. The operator view reads balances and reservations in a single REPEATABLE READ snapshot.
